@@ -1,12 +1,13 @@
-const db = require("../config/database");
+const prisma = require("../db.js");
 
 class BoardMemberController {
   async getPublicBoardMembers(req, res) {
     try {
-      // Only fetch active board members, order by display_order
-      const query = "SELECT * FROM board_members WHERE is_active = true ORDER BY display_order ASC, name ASC";
-      const { rows } = await db.query(query);
-      res.json({ success: true, data: rows });
+      const data = await prisma.board_members.findMany({
+        where: { is_active: true },
+        orderBy: [{ display_order: "asc" }, { name: "asc" }],
+      });
+      res.json({ success: true, data });
     } catch (error) {
       console.error("Get public board members error:", error);
       res.status(500).json({ success: false, message: "Failed to fetch board members" });

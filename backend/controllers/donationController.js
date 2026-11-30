@@ -1,6 +1,6 @@
 const pagaService = require("../services/pagaService");
 const emailService = require("../services/emailService");
-const db = require("../config/database"); // 👈 updated path
+const prisma = require("../db.js");
 
 class DonationController {
   // Initialize Paga payment
@@ -39,22 +39,22 @@ class DonationController {
         email,
         phoneNumber,
         reference,
-        donorName, // 👈 make sure to pass this
+        donorName,
       });
 
-      // ✅ Save pending donation to DB
-      await db.query(
-        `INSERT INTO donations 
-          (reference, donor_name, donor_email, amount, currency, payment_method, payment_status, metadata)
-         VALUES ($1, $2, $3, $4, 'NGN', 'paga', 'pending', $5)`,
-        [
+      // Save pending donation to DB
+      await prisma.donations.create({
+        data: {
           reference,
-          donorName || "Anonymous",
-          email,
+          donor_name: donorName || "Anonymous",
+          donor_email: email,
           amount,
-          JSON.stringify({ phoneNumber }),
-        ]
-      );
+          currency: "NGN",
+          payment_method: "paga",
+          payment_status: "pending",
+          metadata: { phoneNumber },
+        },
+      });
 
       console.log(`💾 Donation ${reference} saved to DB as pending`);
 
@@ -99,43 +99,40 @@ class DonationController {
 
       console.log("Verifying payment:", reference);
 
-      // ✅ Just check the DB — webhook already updated it
-      const { rows } = await db.query(
-        `SELECT * FROM donations WHERE reference = $1`,
-        [reference]
-      );
+      // Just check the DB — webhook already updated it
+      const donation = await prisma.donations.findUnique({
+        where: { reference },
+      });
 
-      if (rows.length === 0) {
+      if (!donation) {
         return res.status(404).json({
           success: false,
           message: "Donation record not found",
         });
       }
 
-      const donation = rows[0];
-
       if (donation.payment_status === "success") {
         // Send thank you email if not sent already
         try {
-          const receiptCheck = await db.query(
-            `SELECT * FROM donation_receipts WHERE donation_id = $1`,
-            [donation.id]
-          );
+          const receiptCheck = await prisma.donation_receipts.findFirst({
+            where: { donation_id: donation.id },
+          });
 
-          if (receiptCheck.rows.length === 0) {
+          if (!receiptCheck) {
             await emailService.sendDonationReceipt(
               donation.donor_email,
               donation.donor_name,
-              donation.amount,
+              donation.amount.toFixed(2),
               donation.reference
             );
             // Record that receipt was sent
-            const receiptNumber = `REC-${donation.reference}`;
-            await db.query(
-              `INSERT INTO donation_receipts (donation_id, receipt_number, sent_at)
-               VALUES ($1, $2, NOW())`,
-              [donation.id, receiptNumber]
-            );
+            await prisma.donation_receipts.create({
+              data: {
+                donation_id: donation.id,
+                receipt_number: `REC-${donation.reference}`,
+                sent_at: new Date(),
+              },
+            });
             console.log(`✉️ Donation receipt sent and recorded for ${donation.reference}`);
           }
         } catch (emailError) {
@@ -148,7 +145,7 @@ class DonationController {
           isPaid: true,
           data: {
             reference: donation.reference,
-            amount: donation.amount,
+            amount: donation.amount.toFixed(2),
             donorName: donation.donor_name,
             email: donation.donor_email,
             paidAt: donation.completed_at,
@@ -184,13 +181,18 @@ class DonationController {
         });
       }
 
-      // ✅ Save bank transfer to DB as pending
-      await db.query(
-        `INSERT INTO donations 
-          (reference, donor_name, donor_email, amount, currency, payment_method, payment_status)
-         VALUES ($1, $2, $3, $4, 'NGN', 'bank_transfer', 'pending')`,
-        [reference, donorName || "Anonymous", email, amount]
-      );
+      // Save bank transfer to DB as pending
+      await prisma.donations.create({
+        data: {
+          reference,
+          donor_name: donorName || "Anonymous",
+          donor_email: email,
+          amount,
+          currency: "NGN",
+          payment_method: "bank_transfer",
+          payment_status: "pending",
+        },
+      });
 
       // TODO: Send admin notification
       // await emailService.sendBankTransferNotification({ amount, email, donorName, reference });
@@ -215,13 +217,11 @@ class DonationController {
     try {
       const { reference } = req.params;
 
-      // ✅ Fetch from DB
-      const { rows } = await db.query(
-        `SELECT * FROM donations WHERE reference = $1`,
-        [reference]
-      );
+      const donation = await prisma.donations.findUnique({
+        where: { reference },
+      });
 
-      if (rows.length === 0) {
+      if (!donation) {
         return res.status(404).json({
           success: false,
           message: "Donation not found",
@@ -230,7 +230,7 @@ class DonationController {
 
       res.json({
         success: true,
-        data: rows[0],
+        data: donation,
       });
     } catch (error) {
       console.error("Get donation error:", error);
