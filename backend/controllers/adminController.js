@@ -48,6 +48,7 @@ class AdminController {
         ORDER BY created_at DESC
         LIMIT 5
       `;
+      
       const recentDonationsResult = await db.query(recentDonationsQuery);
 
       res.json({

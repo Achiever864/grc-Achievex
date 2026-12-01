@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useLocation, Link } from "wouter";
 import logo from "@/assets/logo/logo.png";
 import name from "@/assets/logo/name.png";
-import { Mail, Search, Menu, X, ArrowRight } from "lucide-react";
+import { Mail, Search, Menu, X, ArrowRight, UserPlus } from "lucide-react";
 import {
   FaYoutube,
   FaInstagram,
@@ -48,7 +48,7 @@ export const Header = () => {
     },
     {
       Icon: FaYoutube,
-      href: "#",
+      href: "https://youtu.be/8VtUyD_h7Ns?si=xxviUq4yRb6sBwUV",
       label: "YouTube",
       color: "hover:text-red-500",
     },
@@ -106,6 +106,17 @@ export const Header = () => {
                 </button>
               </Link>
 
+              {/* Join GRC Button */}
+              <Link href="/joinGRC">
+                <button
+                  className="bg-white hover:bg-[#95111c] text-[#95111c] hover:text-white border border-[#95111c] cursor-pointer px-4 xl:px-5 py-2 rounded-lg transition-all hover:shadow-lg flex items-center gap-2 text-sm xl:text-base font-medium"
+                  aria-label="Join GRC"
+                >
+                  <UserPlus className="w-4 h-4" />
+                  <span className="hidden xl:inline">Join GRC</span>
+                </button>
+              </Link>
+
               {/* Search */}
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 pointer-events-none" />
@@ -140,9 +151,18 @@ export const Header = () => {
                 </button>
               </Link>
 
+              <Link href="/joinGRC">
+                <button
+                  className="bg-white hover:bg-[#95111c] text-[#95111c] hover:text-white border border-[#95111c] cursor-pointer p-2 rounded-lg transition-colors"
+                  aria-label="Join GRC"
+                >
+                  <UserPlus className="w-5 h-5" />
+                </button>
+              </Link>
+
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className={`p-2 cursor-pointerrounded-lg transition-all ${
+                className={`p-2 cursor-pointer rounded-lg transition-all ${
                   isMobileMenuOpen
                     ? "bg-[#95111c] text-white"
                     : "text-[#95111c] hover:bg-gray-100"

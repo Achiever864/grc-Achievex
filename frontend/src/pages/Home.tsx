@@ -46,7 +46,7 @@ const Home = () => {
   const [selectedDonationAmount, setSelectedDonationAmount] = useState<
     number | null
   >(null);
-  const [showNudge, setShowNudge] = useState(true);
+  const [showNudge, setShowNudge] = useState(false);
 
   // Update the donation button clicks to open the modal
   const handleDonateClick = (amount?: number) => {
