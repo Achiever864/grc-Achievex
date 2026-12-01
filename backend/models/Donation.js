@@ -1,102 +1,71 @@
-const pool = require("../config/database");
+const prisma = require("../db.js");
 
 class Donation {
-  // Create new donation
-  static async create({
-    reference,
-    donorName,
-    donorEmail,
-    amount,
-    paymentMethod = "paga",
-    metadata = {},
-  }) {
-    const query = `
-      INSERT INTO donations (
-        reference, donor_name, donor_email, amount, payment_method, metadata
-      )
-      VALUES ($1, $2, $3, $4, $5, $6)
-      RETURNING *
-    `;
-    const values = [
-      reference,
-      donorName,
-      donorEmail,
-      amount,
-      paymentMethod,
-      JSON.stringify(metadata),
-    ];
-
-    const result = await pool.query(query, values);
-    return result.rows[0];
+  static async create({ reference, donorName, donorEmail, amount, paymentMethod = "paga", metadata = {} }) {
+    return prisma.donations.create({
+      data: {
+        reference,
+        donor_name: donorName,
+        donor_email: donorEmail,
+        amount,
+        payment_method: paymentMethod,
+        metadata,
+      },
+    });
   }
 
-  // Find donation by reference
   static async findByReference(reference) {
-    const query = "SELECT * FROM donations WHERE reference = $1";
-    const result = await pool.query(query, [reference]);
-    return result.rows[0];
+    return prisma.donations.findUnique({ where: { reference } });
   }
 
-  // Update donation status
   static async updateStatus(reference, status, transactionData = {}) {
-    const query = `
-      UPDATE donations 
-      SET 
-        payment_status = $1,
-        paga_reference = $2,
-        paga_transaction_id = $3,
-        completed_at = CASE WHEN $1 = 'success' THEN CURRENT_TIMESTAMP ELSE completed_at END,
-        metadata = metadata || $4::jsonb,
-        updated_at = CURRENT_TIMESTAMP
-      WHERE reference = $5
-      RETURNING *
-    `;
-    const values = [
-      status,
-      transactionData.pagaReference || null,
-      transactionData.transactionId || null,
-      JSON.stringify(transactionData),
-      reference,
-    ];
+    const existing = await prisma.donations.findUnique({ where: { reference } });
+    if (!existing) return null;
 
-    const result = await pool.query(query, values);
-    return result.rows[0];
+    return prisma.donations.update({
+      where: { reference },
+      data: {
+        payment_status: status,
+        paga_reference: transactionData.pagaReference || null,
+        paga_transaction_id: transactionData.transactionId || null,
+        ...(status === "success" && { completed_at: new Date() }),
+        metadata: { ...(existing.metadata || {}), ...transactionData },
+        updated_at: new Date(),
+      },
+    });
   }
 
-  // Get all donations
   static async getAll(limit = 50, offset = 0) {
-    const query = `
-      SELECT * FROM donations 
-      ORDER BY created_at DESC 
-      LIMIT $1 OFFSET $2
-    `;
-    const result = await pool.query(query, [limit, offset]);
-    return result.rows;
+    return prisma.donations.findMany({
+      orderBy: { created_at: "desc" },
+      take: limit,
+      skip: offset,
+    });
   }
 
-  // Get donations by email
   static async getByEmail(email) {
-    const query = `
-      SELECT * FROM donations 
-      WHERE donor_email = $1 
-      ORDER BY created_at DESC
-    `;
-    const result = await pool.query(query, [email]);
-    return result.rows;
+    return prisma.donations.findMany({
+      where: { donor_email: email },
+      orderBy: { created_at: "desc" },
+    });
   }
 
-  // Get donation statistics
   static async getStats() {
-    const query = `
-      SELECT 
-        COUNT(*) as total_donations,
-        SUM(amount) as total_amount,
-        COUNT(CASE WHEN payment_status = 'success' THEN 1 END) as successful_donations,
-        SUM(CASE WHEN payment_status = 'success' THEN amount ELSE 0 END) as total_received
-      FROM donations
-    `;
-    const result = await pool.query(query);
-    return result.rows[0];
+    const [all, ok] = await Promise.all([
+      prisma.donations.aggregate({ _count: true, _sum: { amount: true } }),
+      prisma.donations.aggregate({
+        where: { payment_status: "success" },
+        _count: true,
+        _sum: { amount: true },
+      }),
+    ]);
+
+    return {
+      total_donations: all._count,
+      total_amount: all._sum.amount,
+      successful_donations: ok._count,
+      total_received: ok._sum.amount ?? 0,
+    };
   }
 }
 

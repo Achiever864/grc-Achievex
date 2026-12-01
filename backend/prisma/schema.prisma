@@ -1,0 +1,339 @@
+datasource db {
+  provider = "postgresql"
+}
+generator client {
+  provider = "prisma-client-js"
+}
+
+model board_members {
+  id            Int       @id @default(autoincrement())
+  name          String    @db.VarChar(255)
+  role          String    @db.VarChar(255)
+  bio           String?
+  affiliation   String?   @db.VarChar(255)
+  image_url     String?   @db.VarChar(500)
+  expertise     String[]
+  email         String?   @db.VarChar(255)
+  linkedin_url  String?   @db.VarChar(500)
+  twitter_url   String?   @db.VarChar(500)
+  display_order Int?      @default(0)
+  is_active     Boolean?  @default(true)
+  created_at    DateTime? @default(now()) @db.Timestamp(6)
+  updated_at    DateTime? @default(now()) @db.Timestamp(6)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model contact_submissions {
+  id              Int       @id @default(autoincrement())
+  name            String    @db.VarChar(255)
+  email           String    @db.VarChar(255)
+  subject         String?   @db.VarChar(500)
+  message         String
+  submission_type String?   @db.VarChar(100)
+  status          String?   @default("new") @db.VarChar(50)
+  created_at      DateTime? @default(now()) @db.Timestamp(6)
+  updated_at      DateTime? @default(now()) @db.Timestamp(6)
+}
+
+model courses {
+  id          Int       @id @default(autoincrement())
+  title       String    @db.VarChar(255)
+  description String?
+  instructor  String?   @db.VarChar(255)
+  duration    String?   @db.VarChar(100)
+  level       String?   @db.VarChar(50)
+  skills      String[]
+  status      String?   @default("active") @db.VarChar(50)
+  created_at  DateTime? @default(now()) @db.Timestamp(6)
+  updated_at  DateTime? @default(now()) @db.Timestamp(6)
+}
+
+model donation_receipts {
+  id             Int        @id @default(autoincrement())
+  donation_id    Int?
+  receipt_number String     @unique @db.VarChar(100)
+  receipt_url    String?    @db.VarChar(500)
+  sent_at        DateTime?  @db.Timestamp(6)
+  created_at     DateTime?  @default(now()) @db.Timestamp(6)
+  donations      donations? @relation(fields: [donation_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model donations {
+  id                  Int                 @id @default(autoincrement())
+  reference           String              @unique @db.VarChar(100)
+  donor_name          String              @db.VarChar(255)
+  donor_email         String              @db.VarChar(255)
+  amount              Decimal             @db.Decimal(15, 2)
+  currency            String?             @default("NGN") @db.VarChar(10)
+  payment_method      String?             @db.VarChar(50)
+  payment_status      String?             @default("pending") @db.VarChar(50)
+  transaction_id      String?             @db.VarChar(255)
+  paga_reference      String?             @db.VarChar(255)
+  paga_transaction_id String?             @db.VarChar(255)
+  metadata            Json?               @default("{}")
+  created_at          DateTime?           @default(now()) @db.Timestamp(6)
+  updated_at          DateTime?           @default(now()) @db.Timestamp(6)
+  completed_at        DateTime?           @db.Timestamp(6)
+  donation_receipts   donation_receipts[]
+
+  @@index([created_at], map: "idx_donations_created_at")
+  @@index([donor_email], map: "idx_donations_email")
+  @@index([reference], map: "idx_donations_reference")
+  @@index([payment_status], map: "idx_donations_status")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model email_activity_log {
+  id                     Int                     @id @default(autoincrement())
+  subscriber_id          Int?
+  campaign_id            Int?
+  event_type             String?                 @db.VarChar(50)
+  event_data             Json?                   @default("{}")
+  occurred_at            DateTime?               @default(now()) @db.Timestamp(6)
+  newsletter_subscribers newsletter_subscribers? @relation(fields: [subscriber_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([event_type], map: "idx_email_activity_event_type")
+  @@index([subscriber_id], map: "idx_email_activity_subscriber_id")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model event_registrations {
+  id                Int       @id @default(autoincrement())
+  event_id          Int?
+  scholar_id        Int?
+  registration_date DateTime? @default(now()) @db.Timestamp(6)
+  attendance_status String?   @default("registered") @db.VarChar(50)
+  events            events?   @relation(fields: [event_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  scholars          scholars? @relation(fields: [scholar_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([event_id, scholar_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model events {
+  id                    Int                   @id @default(autoincrement())
+  title                 String                @db.VarChar(500)
+  description           String?
+  event_type            String?               @db.VarChar(100)
+  start_date            DateTime              @db.Timestamp(6)
+  end_date              DateTime?             @db.Timestamp(6)
+  location              String?               @db.VarChar(255)
+  is_virtual            Boolean?              @default(false)
+  max_participants      Int?
+  registration_deadline DateTime?             @db.Timestamp(6)
+  status                String?               @default("upcoming") @db.VarChar(50)
+  created_at            DateTime?             @default(now()) @db.Timestamp(6)
+  updated_at            DateTime?             @default(now()) @db.Timestamp(6)
+  event_registrations   event_registrations[]
+
+  @@index([start_date], map: "idx_events_start_date")
+  @@index([status], map: "idx_events_status")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model mentorships {
+  id          Int       @id @default(autoincrement())
+  mentor_id   Int?
+  mentee_id   Int?
+  status      String?   @default("active") @db.VarChar(50)
+  start_date  DateTime? @default(dbgenerated("CURRENT_DATE")) @db.Date
+  end_date    DateTime? @db.Date
+  focus_areas String[]
+  created_at  DateTime? @default(now()) @db.Timestamp(6)
+  updated_at  DateTime? @default(now()) @db.Timestamp(6)
+  scholars    scholars? @relation(fields: [mentee_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users       users?    @relation(fields: [mentor_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model newsletter_campaigns {
+  id               Int       @id @default(autoincrement())
+  campaign_id      String?   @unique @db.VarChar(100)
+  subject          String    @db.VarChar(500)
+  content          String?
+  status           String?   @default("draft") @db.VarChar(50)
+  sent_at          DateTime? @db.Timestamp(6)
+  total_recipients Int?      @default(0)
+  opened_count     Int?      @default(0)
+  clicked_count    Int?      @default(0)
+  created_at       DateTime? @default(now()) @db.Timestamp(6)
+  updated_at       DateTime? @default(now()) @db.Timestamp(6)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model newsletter_subscribers {
+  id                  Int                  @id @default(autoincrement())
+  email               String               @unique @db.VarChar(255)
+  first_name          String?              @db.VarChar(100)
+  last_name           String?              @db.VarChar(100)
+  status              String?              @default("active") @db.VarChar(50)
+  subscription_source String?              @default("website") @db.VarChar(100)
+  brevo_contact_id    String?              @db.VarChar(100)
+  subscribed_at       DateTime?            @default(now()) @db.Timestamp(6)
+  unsubscribed_at     DateTime?            @db.Timestamp(6)
+  last_email_sent_at  DateTime?            @db.Timestamp(6)
+  preferences         Json?                @default("{}")
+  metadata            Json?                @default("{}")
+  created_at          DateTime?            @default(now()) @db.Timestamp(6)
+  updated_at          DateTime?            @default(now()) @db.Timestamp(6)
+  email_activity_log  email_activity_log[]
+
+  @@index([email], map: "idx_newsletter_subscribers_email")
+  @@index([status], map: "idx_newsletter_subscribers_status")
+}
+
+model partners {
+  id                Int       @id @default(autoincrement())
+  name              String    @db.VarChar(255)
+  full_name         String?   @db.VarChar(500)
+  type              String    @db.VarChar(100)
+  description       String?
+  logo_url          String?   @db.VarChar(500)
+  website_url       String?   @db.VarChar(500)
+  contact_email     String?   @db.VarChar(255)
+  contact_phone     String?   @db.VarChar(50)
+  partnership_since DateTime? @db.Date
+  partnership_focus String?   @db.VarChar(255)
+  is_active         Boolean?  @default(true)
+  created_at        DateTime? @default(now()) @db.Timestamp(6)
+  updated_at        DateTime? @default(now()) @db.Timestamp(6)
+
+  @@index([type], map: "idx_partners_type")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model podcasts {
+  id                 Int       @id @default(autoincrement())
+  title              String    @db.VarChar(255)
+  host               String?   @db.VarChar(255)
+  description        String?
+  media_url          String?   @db.VarChar(500)
+  status             String?   @default("published") @db.VarChar(50)
+  date               DateTime? @db.Timestamp(6)
+  participants_count Int?
+  created_at         DateTime? @default(now()) @db.Timestamp(6)
+  updated_at         DateTime? @default(now()) @db.Timestamp(6)
+}
+
+model project_collaborators {
+  id                Int                @id @default(autoincrement())
+  project_id        Int?
+  scholar_id        Int?
+  role              String?            @db.VarChar(100)
+  joined_date       DateTime?          @default(dbgenerated("CURRENT_DATE")) @db.Date
+  research_projects research_projects? @relation(fields: [project_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  scholars          scholars?          @relation(fields: [scholar_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([project_id, scholar_id])
+}
+
+model publication_authors {
+  id             Int           @id @default(autoincrement())
+  publication_id Int?
+  scholar_id     Int?
+  author_order   Int?
+  publications   publications? @relation(fields: [publication_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  scholars       scholars?     @relation(fields: [scholar_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([publication_id, scholar_id])
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model publications {
+  id                  Int                   @id @default(autoincrement())
+  title               String                @db.VarChar(500)
+  abstract            String?
+  publication_type    String?               @db.VarChar(100)
+  journal_name        String?               @db.VarChar(255)
+  publication_date    DateTime?             @db.Date
+  doi                 String?               @db.VarChar(255)
+  url                 String?               @db.VarChar(500)
+  created_at          DateTime?             @default(now()) @db.Timestamp(6)
+  updated_at          DateTime?             @default(now()) @db.Timestamp(6)
+  publication_authors publication_authors[]
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model research_projects {
+  id                    Int                     @id @default(autoincrement())
+  title                 String                  @db.VarChar(500)
+  description           String?
+  lead_scholar_id       Int?
+  status                String?                 @default("ongoing") @db.VarChar(50)
+  start_date            DateTime?               @db.Date
+  end_date              DateTime?               @db.Date
+  funding_amount        Decimal?                @db.Decimal(15, 2)
+  created_at            DateTime?               @default(now()) @db.Timestamp(6)
+  updated_at            DateTime?               @default(now()) @db.Timestamp(6)
+  project_collaborators project_collaborators[]
+  scholars              scholars?               @relation(fields: [lead_scholar_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@index([status], map: "idx_research_projects_status")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model scholars {
+  id                    Int                     @id @default(autoincrement())
+  user_id               Int?
+  first_name            String                  @db.VarChar(100)
+  last_name             String                  @db.VarChar(100)
+  institution           String?                 @db.VarChar(255)
+  degree_level          String?                 @db.VarChar(50)
+  field_of_study        String?                 @db.VarChar(255)
+  country               String?                 @db.VarChar(100)
+  phone                 String?                 @db.VarChar(50)
+  bio                   String?
+  profile_image_url     String?                 @db.VarChar(500)
+  research_interests    String[]
+  linkedin_url          String?                 @db.VarChar(500)
+  twitter_url           String?                 @db.VarChar(500)
+  website_url           String?                 @db.VarChar(500)
+  status                String?                 @default("active") @db.VarChar(50)
+  joined_date           DateTime?               @default(dbgenerated("CURRENT_DATE")) @db.Date
+  created_at            DateTime?               @default(now()) @db.Timestamp(6)
+  updated_at            DateTime?               @default(now()) @db.Timestamp(6)
+  event_registrations   event_registrations[]
+  mentorships           mentorships[]
+  project_collaborators project_collaborators[]
+  publication_authors   publication_authors[]
+  research_projects     research_projects[]
+  users                 users?                  @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([country], map: "idx_scholars_country")
+  @@index([status], map: "idx_scholars_status")
+  @@index([user_id], map: "idx_scholars_user_id")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model users {
+  id            Int           @id @default(autoincrement())
+  email         String        @unique @db.VarChar(255)
+  password_hash String        @db.VarChar(255)
+  role          String        @db.VarChar(50)
+  created_at    DateTime?     @default(now()) @db.Timestamp(6)
+  updated_at    DateTime?     @default(now()) @db.Timestamp(6)
+  mentorships   mentorships[]
+  scholars      scholars[]
+}
+model membership_applications {
+  id                  Int       @id @default(autoincrement())
+  submitted_at        DateTime? @db.Timestamp(6)
+  email               String    @db.VarChar(255)
+  phone               String?   @db.VarChar(50)
+  title               String?   @db.VarChar(50)
+  full_name           String    @db.VarChar(255)
+  institution         String?   @db.VarChar(255)
+  discipline          String?   @db.VarChar(255)
+  research_interests  String?
+  current_research    String?
+  orcid_id            String?   @db.VarChar(50)
+  membership_type     String?   @db.VarChar(100)
+  development_needs   String?
+  collaboration_areas String?
+  heard_about         String?
+  outreach_interests  String?
+  created_at          DateTime? @default(now()) @db.Timestamp(6)
+
+  @@index([email])
+}
