@@ -64,4 +64,9 @@ router.post("/scholars", adminController.createScholar);
 router.put("/scholars/:id", adminController.updateScholar);
 router.delete("/scholars/:id", adminController.deleteScholar);
 
+// application routes
+router.get("/application", adminController.getApplications);
+router.delete("/application/delete/:id", adminController.deleteApplication);
+
+
 module.exports = router;

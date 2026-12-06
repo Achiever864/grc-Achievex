@@ -9,7 +9,8 @@ import {
   LogOut,
   UserCheck,
   BookOpen,
-  GraduationCap
+  GraduationCap,
+  FileText
 } from "lucide-react";
 
 interface SidebarLayoutProps {
@@ -31,6 +32,7 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
     { name: "Podcasts", href: "/podcasts", icon: CalendarRange },
     { name: "Board Members", href: "/board-members", icon: Users },
     { name: "Scholars", href: "/scholars", icon: GraduationCap },
+    { name: "Applications", href: "/applications", icon: FileText },
     { name: "Publications", href: "/publications", icon: BookOpen },
     { name: "Research Projects", href: "/research-projects", icon: BookOpen },
     { name: "Newsletter", href: "/subscribers", icon: Mail },
@@ -58,7 +60,7 @@ export default function SidebarLayout({ children }: SidebarLayoutProps) {
             const isActive = location === item.href || (item.href !== "/" && location.startsWith(item.href));
             const Icon = item.icon;
             return (
-              <Link key={item.name} href={item.href} className={`flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold transition-all ${
+              <Link key={item.name} href={item.href} className={`group flex items-center gap-3 px-3 py-3 rounded-xl text-sm font-semibold transition-all ${
                   isActive 
                     ? "bg-[#95111c]/10 text-[#95111c]" 
                     : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"

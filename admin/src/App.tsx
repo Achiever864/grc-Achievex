@@ -10,6 +10,7 @@ import Donations from "./pages/Donations";
 import Partners from "./pages/Partners";
 import Publications from "./pages/Publications";
 import ResearchProjects from "./pages/ResearchProjects";
+import Applications from "./pages/Applications";
 import Scholars from "./pages/Scholars";
 import SidebarLayout from "./components/SidebarLayout";
 import { useEffect } from "react";
@@ -50,6 +51,7 @@ function App() {
         <Route path="/publications" component={Publications} />
         <Route path="/research-projects" component={ResearchProjects} />
         <Route path="/scholars" component={Scholars} />
+        <Route path="/applications" component={Applications} />
         <Route path="/subscribers" component={Subscribers} />
         <Route path="/donations" component={Donations} />
         <Route path="/partners" component={Partners} />

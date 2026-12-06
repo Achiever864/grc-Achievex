@@ -124,7 +124,7 @@ app.use("/api/partners", require("./routes/partners"));
 app.use("/api/publications", require("./routes/publications"));
 app.use("/api/research-projects", require("./routes/researchProjects"));
 app.use("/api/scholars", require("./routes/scholars"));
-
+app.use("/api/membership", require("./routes/membershipRoute"));
 // ============================================
 // ERROR HANDLERS (MUST BE LAST!)
 // ============================================

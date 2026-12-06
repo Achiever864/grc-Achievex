@@ -18,7 +18,7 @@ import { Header } from "../layout/header";
 import { API_ENDPOINTS } from "@/config/api";
 
 // TODO: replace with the real GRC WhatsApp group invite link
-const WHATSAPP_GROUP_LINK = "https://chat.whatsapp.com/REPLACE_WITH_GROUP_LINK";
+const WHATSAPP_GROUP_LINK = "https://chat.whatsapp.com/";
 
 const titleOptions = ["Prof.", "Dr.", "Mr.", "Mrs.", "Ms."];
 
@@ -160,75 +160,76 @@ const JoinGRC = () => {
     setStep(1);
   };
 
-  const handleSubmit = async () => {
-    const validationError = validateStep2();
-    if (validationError) {
-      setError(validationError);
-      return;
-    }
+  
+const handleSubmit = async () => {
+  const validationError = validateStep2();
 
-    setIsSubmitting(true);
-    setError(null);
+  if (validationError) {
+    setError(validationError);
+    return;
+  }
 
-    const finalNeeds = [
-      ...needs,
-      ...(needsOtherChecked && needsOther.trim()
-        ? [`Other: ${needsOther.trim()}`]
-        : []),
-    ];
+  setIsSubmitting(true);
+  setError(null);
 
-    try {
-      const response = await fetch(API_ENDPOINTS.JOIN_GRC, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: email.trim(),
-          mobile: mobile.trim(),
-          title,
-          firstName: firstName.trim(),
-          lastName: lastName.trim(),
-          institution: institution.trim(),
-          discipline: discipline.trim(),
-          researchInterests: researchInterests.trim(),
-          currentResearch: currentResearch.trim(),
-          orcid: orcid.trim() || undefined,
-          membership:
-            membership === "Other"
-              ? `Other: ${membershipOther.trim()}`
-              : membership,
-          developmentNeeds: finalNeeds,
-          heardAbout: heardAbout.trim(),
-          collaboration: collaboration.trim() || undefined,
-          outreach: outreach.trim(),
-        }),
-      });
+  const finalNeeds = [
+    ...needs,
+    ...(needsOtherChecked && needsOther.trim()
+      ? [`Other: ${needsOther.trim()}`]
+      : []),
+  ];
 
-      const contentType = response.headers.get("content-type");
-      if (!contentType || !contentType.includes("application/json")) {
-        throw new Error("Server returned non-JSON response");
-      }
+  try {
+    const response = await fetch(API_ENDPOINTS.JOIN_GRC, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email: email.trim().toLowerCase(),
+        phone: mobile.trim(),
+        title,
+        full_name: `${firstName.trim()} ${lastName.trim()}`,
+        institution: institution.trim(),
+        discipline: discipline.trim(),
+        research_interests: researchInterests.trim(),
+        current_research: currentResearch.trim(),
+        orcid_id: orcid.trim() || null,
+        membership_type:
+          membership === "Other"
+            ? `Other: ${membershipOther.trim()}`
+            : membership,
+        development_needs: finalNeeds.join("; "),
+        heard_about: heardAbout.trim(),
+        collaboration_areas: collaboration.trim() || null,
+        outreach_interests: outreach.trim(),
+      }),
+    });
 
-      const data = await response.json();
+    const data = await response.json();
 
-      if (data.success) {
-        setIsSubmitted(true);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      } else {
-        setError(data.message || "Submission failed. Please try again.");
-      }
-    } catch (err) {
-      console.error("Join GRC error:", err);
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Network error. Please check your connection and try again.",
+    if (!response.ok || !data.success) {
+      throw new Error(
+        data.message || "Submission failed. Please try again."
       );
-    } finally {
-      setIsSubmitting(false);
     }
-  };
+
+    setIsSubmitted(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+  } catch (err) {
+    console.error("Join GRC error:", err);
+
+    setError(
+      err instanceof Error
+        ? err.message
+        : "Network error. Please check your connection and try again."
+    );
+
+  } finally {
+    setIsSubmitting(false);
+  }
+};
 
   const handleCloseSuccess = () => {
     setIsSubmitted(false);
@@ -758,10 +759,6 @@ const JoinGRC = () => {
                   <MessageCircle className="w-5 h-5" />
                   Join the WhatsApp Group
                 </a>
-
-                <div className="mt-8">
-                  <Sparkles className="w-12 h-12 text-yellow-500 mx-auto animate-pulse" />
-                </div>
               </div>
             )}
           </div>

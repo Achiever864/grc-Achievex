@@ -21,6 +21,8 @@ export const API_ENDPOINTS = {
   DONATION_GET: (reference: string) =>
     `${API_BASE_URL}/api/donations/${reference}`,
 
+  JOIN_GRC: `${API_BASE_URL}/api/membership/apply`,
+
   // Health
   HEALTH: `${API_BASE_URL}/api/health`,
 };

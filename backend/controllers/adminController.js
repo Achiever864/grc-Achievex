@@ -766,6 +766,45 @@ async deleteScholar(req, res) {
     res.status(500).json({ success: false, message: "Failed to delete scholar" });
   }
 }
+
+async getApplications(req, res) {
+    try {
+      const applications = await prisma.membership_applications.findMany({
+        orderBy: {
+          created_at: "desc"
+        }
+      });
+
+      return res.status(200).json({
+        success: true,
+        count: applications.length,
+        data: applications
+      });
+
+    } catch (error) {
+      console.error("Get Membership Applications:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Failed to retrieve membership applications."
+      });
+    }
+  }
+
+  async deleteApplication(req, res) {
+    try {
+      const data = await prisma.membership_applications.delete({
+        where: { id: Number(req.params.id) },
+      });
+      res.json({ success: true, message: "Application deleted successfully", data });
+    } catch (error) {
+      if (error.code === "P2025") {
+        return res.status(404).json({ success: false, message: "Application not found" });
+      }
+      console.error("Delete application error:", error);
+      res.status(500).json({ success: false, message: "Failed to delete application" });
+    }
+  }
 }
 
 module.exports = new AdminController();
