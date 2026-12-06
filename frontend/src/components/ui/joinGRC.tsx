@@ -2,7 +2,6 @@ import { useState } from "react";
 import {
   UserPlus,
   CheckCircle2,
-  Sparkles,
   Users,
   BookOpen,
   Globe,
