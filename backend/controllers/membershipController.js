@@ -1,9 +1,8 @@
-
 const prisma = require("../db.js");
 
-class MembershipController {
+const VALID_TIERS = ["Free", "Member", "Plus", "FoundingMember", "Patron"];
 
-  // Submit membership application
+class MembershipController {
   async submitApplication(req, res) {
     try {
       const {
@@ -20,34 +19,37 @@ class MembershipController {
         development_needs,
         collaboration_areas,
         heard_about,
-        outreach_interests
+        outreach_interests,
+        subscription,
       } = req.body;
 
       if (!email || !full_name) {
         return res.status(400).json({
           success: false,
-          message: "Email and full name are required."
+          message: "Email and full name are required.",
+        });
+      }
+
+      if (!subscription || !VALID_TIERS.includes(subscription)) {
+        return res.status(400).json({
+          success: false,
+          message: "Please select a membership tier.",
         });
       }
 
       const normalizedEmail = email.trim().toLowerCase();
 
-      // Check for existing application
-      const existingApplication =
-        await prisma.membership_applications.findFirst({
-          where: {
-            email: normalizedEmail
-          }
-        });
+      const existingApplication = await prisma.membership_applications.findUnique({
+        where: { email: normalizedEmail },
+      });
 
       if (existingApplication) {
         return res.status(409).json({
           success: false,
-          message: "An application with this email already exists."
+          message: "An application with this email already exists.",
         });
       }
 
-      // Save application
       const application = await prisma.membership_applications.create({
         data: {
           email: normalizedEmail,
@@ -64,59 +66,54 @@ class MembershipController {
           collaboration_areas,
           heard_about,
           outreach_interests,
-          submitted_at: new Date()
-        }
+          subscription,
+          submitted_at: new Date(),
+        },
       });
 
       return res.status(201).json({
         success: true,
         message: "Membership application submitted successfully.",
-        data: application
+        data: application,
       });
-
     } catch (error) {
-      console.error("Submit Membership Application:", error);
+      if (error.code === "P2002") {
+        return res.status(409).json({
+          success: false,
+          message: "An application with this email already exists.",
+        });
+      }
 
+      console.error("Submit membership application error:", error);
       return res.status(500).json({
         success: false,
-        message: "Failed to submit membership application."
+        message: "Failed to submit membership application.",
       });
     }
   }
 
-
   async getApplicationById(req, res) {
     try {
-      const { id } = req.params;
-
       const application = await prisma.membership_applications.findUnique({
-        where: {
-          id: Number(id)
-        }
+        where: { id: Number(req.params.id) },
       });
 
       if (!application) {
         return res.status(404).json({
           success: false,
-          message: "Application not found."
+          message: "Application not found.",
         });
       }
 
-      return res.status(200).json({
-        success: true,
-        data: application
-      });
-
+      return res.status(200).json({ success: true, data: application });
     } catch (error) {
-      console.error("Get Membership Application:", error);
-
+      console.error("Get membership application error:", error);
       return res.status(500).json({
         success: false,
-        message: "Failed to retrieve application."
+        message: "Failed to retrieve application.",
       });
     }
   }
-
 }
 
 module.exports = new MembershipController();
