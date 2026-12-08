@@ -336,6 +336,15 @@ model membership_applications {
   heard_about         String?
   outreach_interests  String?
   created_at          DateTime? @default(now()) @db.Timestamp(6)
-
+  subscription        subscription_tier @default(Free)
+  
   @@unique([email])
+}
+
+enum subscription_tier {
+  Free
+  Member
+  Plus
+  FoundingMember
+  Patron
 }

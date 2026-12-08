@@ -46,3 +46,8 @@ coverage/
 tmp/
 temp/
 *.tmp
+
+.agents/
+.claude/
+.cursor/
+.devin/
