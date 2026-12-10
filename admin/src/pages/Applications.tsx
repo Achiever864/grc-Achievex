@@ -13,6 +13,7 @@ import {
   CheckCircle2,
   Trash2,
   Loader2,
+  Download,
 } from "lucide-react";
 
 const API_URL = "/api/admin/application";
@@ -84,6 +85,96 @@ const getPageNumbers = (current: number, total: number): (number | "...")[] => {
   pages.push(total);
   return pages;
 };
+
+/* ---------------- CSV export helpers ---------------- */
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+const toDateStamp = (d: Date) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+// Sortable "2026-12-10 14:05" format so dates behave in Excel/Sheets
+const toCsvDate = (date: string | null) => {
+  if (!date) return "";
+  const d = new Date(date);
+  if (isNaN(d.getTime())) return "";
+  return `${toDateStamp(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+const escapeCsv = (value: string | number | null | undefined) => {
+  if (value === null || value === undefined) return "";
+  let s = String(value);
+  // Applicant input could start with =, +, -, @ and run as a spreadsheet formula.
+  // Neutralise it, but leave phone-number-looking values (+234 801...) alone.
+  if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?[\d\s()-]+$/.test(s)) {
+    s = `'${s}`;
+  }
+  if (/[",\r\n]/.test(s)) {
+    s = `"${s.replace(/"/g, '""')}"`;
+  }
+  return s;
+};
+
+// Excel turns "+2348023663421" into 2.34802E+12 and "0805..." into "805...".
+// Writing it as ="08059622159" makes Excel keep it as text, exactly as typed.
+// Only applied to plain digit-ish values (no quotes possible, so it's safe);
+// anything else (e.g. an ORCID URL) goes through normal escaping.
+const asExcelText = (value: string | number | null | undefined) => {
+  if (value === null || value === undefined) return "";
+  const s = String(value).trim();
+  if (s === "") return "";
+  if (!/^[+\d][\d\s()\-./xX]*$/.test(s)) return escapeCsv(s);
+  return `"=""${s}"""`;
+};
+
+const CSV_COLUMNS: {
+  header: string;
+  get: (a: Application) => string | number | null;
+  text?: boolean; // keep exactly as typed in Excel (phones, IDs)
+}[] = [
+  { header: "ID", get: (a) => a.id },
+  { header: "Submitted", get: (a) => toCsvDate(a.submitted_at || a.created_at) },
+  { header: "Title", get: (a) => a.title },
+  { header: "Full Name", get: (a) => a.full_name },
+  { header: "Email", get: (a) => a.email },
+  { header: "Phone", get: (a) => a.phone, text: true },
+  { header: "Institution", get: (a) => a.institution },
+  { header: "Discipline", get: (a) => a.discipline },
+  { header: "Membership Type", get: (a) => a.membership_type },
+  { header: "ORCID ID", get: (a) => a.orcid_id, text: true },
+  { header: "Research Interests", get: (a) => a.research_interests },
+  { header: "Current Research", get: (a) => a.current_research },
+  { header: "Development Needs", get: (a) => a.development_needs },
+  { header: "Collaboration Areas", get: (a) => a.collaboration_areas },
+  { header: "Outreach Interests", get: (a) => a.outreach_interests },
+  { header: "Heard About Us", get: (a) => a.heard_about },
+  { header: "Created At", get: (a) => toCsvDate(a.created_at) },
+];
+
+const buildCsv = (rows: Application[]) => {
+  const header = CSV_COLUMNS.map((c) => escapeCsv(c.header)).join(",");
+  const lines = rows.map((row) =>
+    CSV_COLUMNS.map((c) =>
+      c.text ? asExcelText(c.get(row)) : escapeCsv(c.get(row))
+    ).join(",")
+  );
+  return [header, ...lines].join("\r\n");
+};
+
+const downloadCsv = (csv: string, filename: string) => {
+  // BOM so Excel reads UTF-8 properly (names with accents, etc.)
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+};
+
+/* ---------------------------------------------------- */
 
 function DetailField({
   label,
@@ -280,22 +371,55 @@ export default function Applications() {
 
   const hasFilters = search.trim() !== "" || typeFilter !== "all";
 
+  // Exports whatever the table currently shows (search + filter + sort), all pages
+  const handleExport = () => {
+    if (filtered.length === 0) return;
+    try {
+      const filename = `membership-applications${hasFilters ? "-filtered" : ""}-${toDateStamp(
+        new Date()
+      )}.csv`;
+      downloadCsv(buildCsv(filtered), filename);
+      setSuccess(
+        `Exported ${filtered.length} application${filtered.length === 1 ? "" : "s"} to CSV`
+      );
+    } catch (err) {
+      console.error(err);
+      setError("Failed to export applications");
+    }
+  };
+
   return (
     <div className="space-y-6 relative">
-      {/* Header */}
-      <div>
-        <h2 className="text-2xl font-bold text-gray-900">Membership Applications</h2>
-        <p className="text-gray-600 mt-1">
-          {loading
-            ? "Loading applications..."
-            : hasFilters
-            ? `${filtered.length} of ${applications.length} application${
-                applications.length === 1 ? "" : "s"
-              }`
-            : `${applications.length} total application${
-                applications.length === 1 ? "" : "s"
-              }`}
-        </p>
+      {/* Header: title on the left, export on the right */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">Membership Applications</h2>
+          <p className="text-gray-600 mt-1">
+            {loading
+              ? "Loading applications..."
+              : hasFilters
+              ? `${filtered.length} of ${applications.length} application${
+                  applications.length === 1 ? "" : "s"
+                }`
+              : `${applications.length} total application${
+                  applications.length === 1 ? "" : "s"
+                }`}
+          </p>
+        </div>
+
+        <button
+          onClick={handleExport}
+          disabled={loading || filtered.length === 0}
+          title={
+            hasFilters
+              ? "Export the filtered applications as CSV"
+              : "Export all applications as CSV"
+          }
+          className="self-start sm:self-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#95111c] px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#7a0e17] focus:outline-none focus:ring-2 focus:ring-[#95111c] focus:ring-offset-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+        >
+          <Download className="w-4 h-4" />
+          {hasFilters ? `Export ${filtered.length}` : "Export CSV"}
+        </button>
       </div>
 
       {/* Dismissible success */}

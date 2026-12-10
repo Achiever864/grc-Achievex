@@ -107,7 +107,7 @@ export const Header = () => {
               </Link>
 
               {/* Join GRC Button */}
-              <Link href="/joinGRC">
+              <Link href="/membership">
                 <button
                   className="bg-white hover:bg-[#95111c] text-[#95111c] hover:text-white border border-[#95111c] cursor-pointer px-4 xl:px-5 py-2 rounded-lg transition-all hover:shadow-lg flex items-center gap-2 text-sm xl:text-base font-medium"
                   aria-label="Join GRC"
@@ -151,7 +151,7 @@ export const Header = () => {
                 </button>
               </Link>
 
-              <Link href="/joinGRC">
+              <Link href="/membership">
                 <button
                   className="bg-white hover:bg-[#95111c] text-[#95111c] hover:text-white border border-[#95111c] cursor-pointer p-2 rounded-lg transition-colors"
                   aria-label="Join GRC"

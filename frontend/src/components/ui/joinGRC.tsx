@@ -16,8 +16,8 @@ import Footer from "../layout/footer";
 import { Header } from "../layout/header";
 import { API_ENDPOINTS } from "@/config/api";
 
-// TODO: replace with the real GRC WhatsApp group invite link
-const WHATSAPP_GROUP_LINK = "https://chat.whatsapp.com/";
+const WHATSAPP_GROUP_LINK =
+  "https://chat.whatsapp.com/3O4LNf6PkIg1q7oTC7TcGw?mode=gi_t";
 
 const titleOptions = ["Prof.", "Dr.", "Mr.", "Mrs.", "Ms."];
 
@@ -49,27 +49,31 @@ const benefits = [
   {
     icon: Users,
     title: "Vibrant Community",
-    description: "Connect with graduate students and researchers across Africa and the diaspora",
+    description:
+      "Connect with graduate students and researchers across Africa and the diaspora",
   },
   {
     icon: BookOpen,
     title: "Research Development",
-    description: "Get support with publishing, thesis writing, and digital research tools",
+    description:
+      "Get support with publishing, thesis writing, and digital research tools",
   },
   {
     icon: Handshake,
     title: "Collaboration",
-    description: "Find partners and collaborators who share your research interests",
+    description:
+      "Find partners and collaborators who share your research interests",
   },
   {
     icon: Globe,
     title: "Continental Reach",
-    description: "Be part of a network mapping and amplifying African scholarship",
+    description:
+      "Be part of a network mapping and amplifying African scholarship",
   },
 ];
 
 const inputClass =
-  "w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#95111c] focus:border-transparent disabled:opacity-50";
+  "w-full px-4 py-3 border border-gray-300 rounded-lg bg-white text-gray-900 focus:ring-2 focus:ring-[#95111c] focus:border-transparent disabled:opacity-50";
 
 const JoinGRC = () => {
   const [step, setStep] = useState(1);
@@ -102,7 +106,7 @@ const JoinGRC = () => {
 
   const toggleNeed = (need: string) => {
     setNeeds((prev) =>
-      prev.includes(need) ? prev.filter((n) => n !== need) : [...prev, need],
+      prev.includes(need) ? prev.filter((n) => n !== need) : [...prev, need]
     );
   };
 
@@ -159,76 +163,73 @@ const JoinGRC = () => {
     setStep(1);
   };
 
-  
-const handleSubmit = async () => {
-  const validationError = validateStep2();
+  const handleSubmit = async () => {
+    const validationError = validateStep2();
 
-  if (validationError) {
-    setError(validationError);
-    return;
-  }
-
-  setIsSubmitting(true);
-  setError(null);
-
-  const finalNeeds = [
-    ...needs,
-    ...(needsOtherChecked && needsOther.trim()
-      ? [`Other: ${needsOther.trim()}`]
-      : []),
-  ];
-
-  try {
-    const response = await fetch(API_ENDPOINTS.JOIN_GRC, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        email: email.trim().toLowerCase(),
-        phone: mobile.trim(),
-        title,
-        full_name: `${firstName.trim()} ${lastName.trim()}`,
-        institution: institution.trim(),
-        discipline: discipline.trim(),
-        research_interests: researchInterests.trim(),
-        current_research: currentResearch.trim(),
-        orcid_id: orcid.trim() || null,
-        membership_type:
-          membership === "Other"
-            ? `Other: ${membershipOther.trim()}`
-            : membership,
-        development_needs: finalNeeds.join("; "),
-        heard_about: heardAbout.trim(),
-        collaboration_areas: collaboration.trim() || null,
-        outreach_interests: outreach.trim(),
-      }),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok || !data.success) {
-      throw new Error(
-        data.message || "Submission failed. Please try again."
-      );
+    if (validationError) {
+      setError(validationError);
+      return;
     }
 
-    setIsSubmitted(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setIsSubmitting(true);
+    setError(null);
 
-  } catch (err) {
-    console.error("Join GRC error:", err);
+    const finalNeeds = [
+      ...needs,
+      ...(needsOtherChecked && needsOther.trim()
+        ? [`Other: ${needsOther.trim()}`]
+        : []),
+    ];
 
-    setError(
-      err instanceof Error
-        ? err.message
-        : "Network error. Please check your connection and try again."
-    );
+    try {
+      const response = await fetch(API_ENDPOINTS.JOIN_GRC, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          phone: mobile.trim(),
+          title,
+          full_name: `${firstName.trim()} ${lastName.trim()}`,
+          institution: institution.trim(),
+          discipline: discipline.trim(),
+          research_interests: researchInterests.trim(),
+          current_research: currentResearch.trim(),
+          orcid_id: orcid.trim() || null,
+          membership_type:
+            membership === "Other"
+              ? `Other: ${membershipOther.trim()}`
+              : membership,
+          development_needs: finalNeeds.join("; "),
+          heard_about: heardAbout.trim(),
+          collaboration_areas: collaboration.trim() || null,
+          outreach_interests: outreach.trim(),
+        }),
+      });
 
-  } finally {
-    setIsSubmitting(false);
-  }
-};
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || "Submission failed. Please try again."
+        );
+      }
+
+      setIsSubmitted(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      console.error("Join GRC error:", err);
+
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Network error. Please check your connection and try again."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const handleCloseSuccess = () => {
     setIsSubmitted(false);
@@ -281,16 +282,16 @@ const handleSubmit = async () => {
 
           <div className="flex flex-wrap justify-center gap-8 text-sm text-gray-600">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-5 h-5 text-green-500" />
-              <span>Free to join</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-5 h-5 text-green-500" />
+              <CheckCircle2 className="w-5 h-5 text-green-600" />
               <span>Your info stays private</span>
             </div>
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-5 h-5 text-green-500" />
+              <CheckCircle2 className="w-5 h-5 text-green-600" />
               <span>Takes about 3 minutes</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-5 h-5 text-green-600" />
+              <span>Direct community access</span>
             </div>
           </div>
         </div>
@@ -309,10 +310,10 @@ const handleSubmit = async () => {
           </div>
 
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {benefits.map((benefit, idx) => (
+            {benefits.map((benefit) => (
               <div
-                key={idx}
-                className="bg-linear-to-br from-purple-50 to-blue-50 rounded-xl p-6 text-center shadow-lg hover:shadow-xl transition-all hover:scale-105"
+                key={benefit.title}
+                className="bg-linear-to-br from-purple-50 to-blue-50 rounded-xl p-6 text-center shadow-lg hover:shadow-xl transition-all"
               >
                 <div className="inline-flex items-center justify-center w-16 h-16 bg-white rounded-full mb-4 shadow-md">
                   <benefit.icon className="w-8 h-8 text-[#95111c]" />
@@ -348,10 +349,10 @@ const handleSubmit = async () => {
                 {/* Step Indicator */}
                 <div className="mb-8">
                   <div className="flex items-center justify-between text-sm font-medium text-gray-600 mb-2">
-                    <span className={step === 1 ? "text-[#95111c]" : ""}>
+                    <span className={step === 1 ? "text-[#95111c] font-semibold" : ""}>
                       1. Bio-Data
                     </span>
-                    <span className={step === 2 ? "text-[#95111c]" : ""}>
+                    <span className={step === 2 ? "text-[#95111c] font-semibold" : ""}>
                       2. Partnerships
                     </span>
                   </div>
@@ -413,7 +414,7 @@ const handleSubmit = async () => {
                             className={`px-5 py-2 rounded-lg border-2 text-sm font-medium transition-all ${
                               title === option
                                 ? "border-[#95111c] bg-[#95111c] text-white"
-                                : "border-gray-200 hover:border-[#95111c] bg-white"
+                                : "border-gray-200 hover:border-[#95111c] bg-white text-gray-800"
                             }`}
                           >
                             {option}
@@ -507,7 +508,7 @@ const handleSubmit = async () => {
                         ORCID ID No (Optional)
                       </label>
                       <p className="text-xs text-gray-500 mb-2">
-                        Don't have one? Sign up at{" "}
+                        Don&apos;t have one? Sign up at{" "}
                         <a
                           href="https://orcid.org/"
                           target="_blank"
@@ -540,7 +541,7 @@ const handleSubmit = async () => {
                             className={`flex items-center gap-3 p-3 rounded-lg border-2 text-left transition-all ${
                               membership === option
                                 ? "border-[#95111c] bg-[#95111c] text-white"
-                                : "border-gray-200 hover:border-[#95111c] bg-white"
+                                : "border-gray-200 hover:border-[#95111c] bg-white text-gray-800"
                             }`}
                           >
                             <span className="text-sm font-medium">{option}</span>
@@ -552,7 +553,7 @@ const handleSubmit = async () => {
                           className={`flex items-center gap-3 p-3 rounded-lg border-2 text-left transition-all ${
                             membership === "Other"
                               ? "border-[#95111c] bg-[#95111c] text-white"
-                              : "border-gray-200 hover:border-[#95111c] bg-white"
+                              : "border-gray-200 hover:border-[#95111c] bg-white text-gray-800"
                           }`}
                         >
                           <span className="text-sm font-medium">Other</span>
@@ -586,7 +587,7 @@ const handleSubmit = async () => {
                             className={`flex items-center gap-3 p-3 rounded-lg border-2 text-left transition-all ${
                               needs.includes(need)
                                 ? "border-[#95111c] bg-[#95111c] text-white"
-                                : "border-gray-200 hover:border-[#95111c] bg-white"
+                                : "border-gray-200 hover:border-[#95111c] bg-white text-gray-800"
                             }`}
                           >
                             <span className="text-sm font-medium">{need}</span>
@@ -598,7 +599,7 @@ const handleSubmit = async () => {
                           className={`flex items-center gap-3 p-3 rounded-lg border-2 text-left transition-all ${
                             needsOtherChecked
                               ? "border-[#95111c] bg-[#95111c] text-white"
-                              : "border-gray-200 hover:border-[#95111c] bg-white"
+                              : "border-gray-200 hover:border-[#95111c] bg-white text-gray-800"
                           }`}
                         >
                           <span className="text-sm font-medium">Other</span>
