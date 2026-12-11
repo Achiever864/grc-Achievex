@@ -9,6 +9,7 @@ export default defineConfig({
         },
     },
     server: {
+        allowedHosts: ["fantasy-palace-untrained.ngrok-free.dev"],
         proxy: {
             '/api': {
                 target: 'http://localhost:5000',

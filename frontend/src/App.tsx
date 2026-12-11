@@ -44,7 +44,7 @@ function Router() {
       <Route path="/donation/callback" component={DonationCallback} />
       <Route path="/careers" component={Careers} />
       <Route path="/join-grc" component={JoinGRC} />
-      <Route path="/membership" component={Membership} />
+      <Route path="/joinGRC" component={Membership} />
       {/* Catch-all: keep this last so unknown URLs never render a blank page */}
       <Route component={NotFound} />
     </Switch>
